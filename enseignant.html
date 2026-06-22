@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enseignant - Gestion des Présences</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .navbar h2 { color: #667eea; }
+        .user-info { display: flex; align-items: center; gap: 20px; }
+        .logout-btn {
+            background: #f56565;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card h3 { color: #2d3748; margin-bottom: 20px; }
+        select, button {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+        select { width: 100%; margin-bottom: 15px; }
+        .btn-success { background: #48bb78; color: white; border: none; cursor: pointer; margin-right: 10px; }
+        .btn-danger { background: #f56565; color: white; border: none; cursor: pointer; margin-right: 10px; }
+        .btn-warning { background: #ed8936; color: white; border: none; cursor: pointer; margin-right: 10px; }
+        .btn-save {
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px;
+            font-size: 16px;
+        }
+        .etudiant-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f7fafc;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+        .etudiant-row.modified {
+            background: #fefcbf;
+            border-left: 4px solid #ed8936;
+        }
+        .etudiant-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .matricule {
+            font-weight: bold;
+            color: #667eea;
+            background: #e2e8f0;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 20px;
+            transition: all 0.3s;
+        }
+        .radio-option:hover { background: #e2e8f0; }
+        .radio-option input { margin: 0; width: 18px; height: 18px; cursor: pointer; }
+        .radio-option label { cursor: pointer; font-size: 13px; }
+        .radio-present { color: #48bb78; }
+        .radio-justifie { color: #ed8936; }
+        .radio-absent { color: #f56565; }
+        .etudiant-actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+        .justificatif-btn {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .badge-justifie-attente {
+            background: #ed8936;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+        .badge-justifie-valide {
+            background: #48bb78;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+        .badge-justifie-rejete {
+            background: #f56565;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+        .info {
+            background: #bee3f8;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            color: #2c5282;
+            margin-bottom: 15px;
+        }
+        .info-success { background: #c6f6d5; color: #22543d; }
+        .info-warning { background: #fefcbf; color: #975a16; }
+        .search-box { margin-bottom: 15px; }
+        .search-box input { width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .actions { display: flex; gap: 10px; margin-top: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        @media (max-width: 768px) {
+            .etudiant-row { flex-direction: column; gap: 15px; text-align: center; }
+            .etudiant-actions { justify-content: center; }
+            .radio-group { justify-content: center; }
+            .actions { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>📝 Enseignant - Gestion des Présences</h2>
+        <div class="user-info">
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="deconnexion()">Déconnexion</button>
+        </div>
+    </div>
+    <div class="container">
+        <div id="infoMessage" class="info">📌 Sélectionnez une séance pour modifier les présences</div>
+        <div class="card">
+            <h3>📅 Sélectionner une séance</h3>
+            <select id="selectSeance" onchange="chargerPresences()">
+                <option value="">-- Chargement des séances --</option>
+            </select>
+        </div>
+        <div id="pointageContent" style="display:none">
+            <div class="card">
+                <h3>✅ Pointage des présences</h3>
+                <div class="actions">
+                    <button class="btn-success" onclick="tousPresent()">✅ Tous présents</button>
+                    <button class="btn-warning" onclick="tousJustifie()">📄 Tous justifiés</button>
+                    <button class="btn-danger" onclick="tousAbsent()">❌ Tous absents</button>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="searchEtudiant" placeholder="🔍 Rechercher un étudiant par nom ou matricule..." onkeyup="filtrerEtudiants()">
+                </div>
+                <div id="listePresences"></div>
+                <button class="btn-save" onclick="enregistrerPresences()">💾 ENREGISTRER LES MODIFICATIONS</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        let token = null;
+        let seanceActuelle = null;
+        let etudiantsData = [];
+        let modificationsRadio = {};
+        
+        async function verifierAuth() {
+            token = localStorage.getItem('token');
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!token || user.role !== 'enseignant') {
+                window.location.href = '/';
+                return;
+            }
+            document.getElementById('userName').textContent = `👨‍🏫 ${user.nom}`;
+            chargerSeances();
+        }
+        
+        async function chargerSeances() {
+            try {
+                const response = await fetch(`${API_URL}/seances`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const seances = await response.json();
+                const select = document.getElementById('selectSeance');
+                select.innerHTML = '<option value="">-- Sélectionner une séance --</option>';
+                if (seances.length === 0) {
+                    document.getElementById('infoMessage').innerHTML = '⚠️ Aucune séance trouvée. Veuillez contacter l\'administrateur.';
+                    select.innerHTML += '<option value="">Aucune séance disponible</option>';
+                } else {
+                    document.getElementById('infoMessage').innerHTML = `✅ ${seances.length} séance(s) disponible(s)`;
+                    seances.forEach(s => {
+                        select.innerHTML += `<option value="${s.id}">📅 ${s.date_seance} - ${s.description}</option>`;
+                    });
+                }
+            } catch (error) {
+                document.getElementById('infoMessage').innerHTML = '❌ Erreur de connexion au serveur';
+            }
+        }
+        
+        async function chargerPresences() {
+            const seanceId = document.getElementById('selectSeance').value;
+            if (!seanceId) {
+                document.getElementById('pointageContent').style.display = 'none';
+                return;
+            }
+            seanceActuelle = seanceId;
+            modificationsRadio = {};
+            try {
+                const response = await fetch(`${API_URL}/presences/${seanceId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                etudiantsData = await response.json();
+                afficherListeEtudiants(etudiantsData);
+                document.getElementById('pointageContent').style.display = 'block';
+                document.getElementById('infoMessage').innerHTML = '✅ Vous pouvez modifier les présences avec les boutons radio';
+            } catch (error) {
+                document.getElementById('infoMessage').innerHTML = '❌ Erreur lors du chargement';
+            }
+        }
+        
+        function afficherListeEtudiants(etudiants) {
+            const div = document.getElementById('listePresences');
+            if (etudiants.length === 0) {
+                div.innerHTML = '<div class="info-warning">⚠️ Aucun étudiant trouvé</div>';
+                return;
+            }
+            div.innerHTML = etudiants.map(e => {
+                let statutActuel = '';
+                if (e.present === 1) statutActuel = 'present';
+                else if (e.present === 0 && e.justificatif_valide === 1) statutActuel = 'justifie';
+                else if (e.present === 0 && (e.justificatif_valide === 0 || e.justificatif_valide === null)) statutActuel = 'absent';
+                
+                let badgeJustificatif = '';
+                if (e.justificatif && e.justificatif_valide === 1) {
+                    badgeJustificatif = '<span class="badge-justifie-valide">✅ Justificatif validé</span>';
+                } else if (e.justificatif && e.justificatif_valide === 0) {
+                    badgeJustificatif = '<span class="badge-justifie-rejete">❌ Justificatif rejeté</span>';
+                } else if (e.justificatif) {
+                    badgeJustificatif = '<span class="badge-justifie-attente">⏳ Justificatif en attente</span>';
+                }
+                
+                return `
+                    <div class="etudiant-row" data-etudiant="${e.id}">
+                        <div class="etudiant-info">
+                            <span class="matricule">${e.matricule}</span>
+                            <span><strong>${e.nom} ${e.prenom}</strong></span>
+                            ${badgeJustificatif}
+                        </div>
+                        <div class="etudiant-actions">
+                            <div class="radio-group">
+                                <label class="radio-option radio-present">
+                                    <input type="radio" name="statut_${e.id}" value="present" ${statutActuel === 'present' ? 'checked' : ''} onchange="changerStatut(${e.id}, 'present')">
+                                    <span>✅ Présent</span>
+                                </label>
+                                <label class="radio-option radio-justifie">
+                                    <input type="radio" name="statut_${e.id}" value="justifie" ${statutActuel === 'justifie' ? 'checked' : ''} onchange="changerStatut(${e.id}, 'justifie')">
+                                    <span>📄 Absent justifié</span>
+                                </label>
+                                <label class="radio-option radio-absent">
+                                    <input type="radio" name="statut_${e.id}" value="absent" ${statutActuel === 'absent' ? 'checked' : ''} onchange="changerStatut(${e.id}, 'absent')">
+                                    <span>❌ Absent non justifié</span>
+                                </label>
+                            </div>
+                            <button class="justificatif-btn" onclick="uploadJustificatifDirect(${e.id}, ${e.id})">📎 Envoyer justificatif</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function filtrerEtudiants() {
+            const searchTerm = document.getElementById('searchEtudiant').value.toLowerCase();
+            const filtered = etudiantsData.filter(e => 
+                `${e.nom} ${e.prenom}`.toLowerCase().includes(searchTerm) || 
+                e.matricule.toLowerCase().includes(searchTerm)
+            );
+            const div = document.getElementById('listePresences');
+            if (filtered.length === 0) {
+                div.innerHTML = '<div class="info-warning">⚠️ Aucun étudiant trouvé</div>';
+            } else {
+                div.innerHTML = filtered.map(e => {
+                    let statutActuel = '';
+                    if (e.present === 1) statutActuel = 'present';
+                    else if (e.present === 0 && e.justificatif_valide === 1) statutActuel = 'justifie';
+                    else if (e.present === 0 && (e.justificatif_valide === 0 || e.justificatif_valide === null)) statutActuel = 'absent';
+                    
+                    let badgeJustificatif = '';
+                    if (e.justificatif && e.justificatif_valide === 1) {
+                        badgeJustificatif = '<span class="badge-justifie-valide">✅ Justificatif validé</span>';
+                    } else if (e.justificatif && e.justificatif_valide === 0) {
+                        badgeJustificatif = '<span class="badge-justifie-rejete">❌ Justificatif rejeté</span>';
+                    } else if (e.justificatif) {
+                        badgeJustificatif = '<span class="badge-justifie-attente">⏳ Justificatif en attente</span>';
+                    }
+                    
+                    return `
+                        <div class="etudiant-row" data-etudiant="${e.id}">
+                            <div class="etudiant-info">
+                                <span class="matricule">${e.matricule}</span>
+                                <span><strong>${e.nom} ${e.prenom}</strong></span>
+                                ${badgeJustificatif}
+                            </div>
+                            <div class="etudiant-actions">
+                                <div class="radio-group">
+                                    <label class="radio-option radio-present">
+                                        <input type="radio" name="statut_${e.id}" value="present" ${statutActuel === 'present' ? 'checked' : ''} onchange="changerStatut(${e.id}, 'present')">
+                                        <span>✅ Présent</span>
+                                    </label>
+                                    <label class="radio-option radio-justifie">
+                                        <input type="radio" name="statut_${e.id}" value="justifie" ${statutActuel === 'justifie' ? 'checked' : ''} onchange="changerStatut(${e.id}, 'justifie')">
+                                        <span>📄 Absent justifié</span>
+                                    </label>
+                                    <label class="radio-option radio-absent">
+                                        <input type="radio" name="statut_${e.id}" value="absent" ${statutActuel === 'absent' ? 'checked' : ''} onchange="changerStatut(${e.id}, 'absent')">
+                                        <span>❌ Absent non justifié</span>
+                                    </label>
+                                </div>
+                                <button class="justificatif-btn" onclick="uploadJustificatifDirect(${e.id}, ${e.id})">📎 Envoyer justificatif</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+        
+        function changerStatut(etudiantId, nouveauStatut) {
+            modificationsRadio[etudiantId] = nouveauStatut;
+            const row = document.querySelector(`.etudiant-row[data-etudiant="${etudiantId}"]`);
+            if (row) row.classList.add('modified');
+            document.getElementById('infoMessage').innerHTML = '⚠️ Modifications non enregistrées. Cliquez sur "ENREGISTRER" pour sauvegarder.';
+            document.getElementById('infoMessage').className = 'info info-warning';
+        }
+        
+        async function uploadJustificatifDirect(presenceId, etudiantId) {
+            const motif = prompt("Motif de l'absence :", "Maladie / Accident / Raison familiale");
+            if (!motif) return;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.pdf,.jpg,.png';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const formData = new FormData();
+                formData.append('fichier', file);
+                formData.append('presence_id', presenceId);
+                formData.append('etudiant_id', etudiantId);
+                formData.append('seance_id', seanceActuelle);
+                formData.append('motif', motif);
+                const response = await fetch(`${API_URL}/upload-justificatif`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                if (response.ok) {
+                    alert('✅ Justificatif envoyé ! En attente de validation par l\'administrateur.');
+                    const radioJustifie = document.querySelector(`input[name="statut_${etudiantId}"][value="justifie"]`);
+                    if (radioJustifie) {
+                        radioJustifie.checked = true;
+                        changerStatut(etudiantId, 'justifie');
+                    }
+                    chargerPresences();
+                } else {
+                    alert('❌ Erreur lors de l\'envoi du justificatif');
+                }
+            };
+            input.click();
+        }
+        
+        async function enregistrerPresences() {
+            if (!seanceActuelle) {
+                alert('Sélectionnez une séance');
+                return;
+            }
+            const presences = [];
+            for (const etudiant of etudiantsData) {
+                let statut = modificationsRadio[etudiant.id];
+                if (!statut) {
+                    if (etudiant.present === 1) statut = 'present';
+                    else if (etudiant.justificatif_valide === 1) statut = 'justifie';
+                    else statut = 'absent';
+                }
+                let presentValue = 0;
+                if (statut === 'present') presentValue = 1;
+                else presentValue = 0;
+                presences.push({ etudiant_id: etudiant.id, present: presentValue });
+            }
+            const nbPresents = presences.filter(p => p.present === 1).length;
+            const nbAbsents = presences.filter(p => p.present === 0).length;
+            if (confirm(`Confirmer les modifications ?\n\n✅ Présents: ${nbPresents}\n❌ Absents: ${nbAbsents}\n\nTotal: ${presences.length} étudiants`)) {
+                try {
+                    const response = await fetch(`${API_URL}/presences`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ seance_id: seanceActuelle, presences: presences })
+                    });
+                    if (response.ok) {
+                        document.getElementById('infoMessage').innerHTML = '✅ Modifications enregistrées avec succès !';
+                        document.getElementById('infoMessage').className = 'info info-success';
+                        modificationsRadio = {};
+                        setTimeout(() => chargerPresences(), 1000);
+                    } else {
+                        alert('Erreur lors de l\'enregistrement');
+                    }
+                } catch (error) {
+                    alert('Erreur de connexion');
+                }
+            }
+        }
+        
+        function tousPresent() {
+            etudiantsData.forEach(e => {
+                const radio = document.querySelector(`input[name="statut_${e.id}"][value="present"]`);
+                if (radio) { radio.checked = true; changerStatut(e.id, 'present'); }
+            });
+        }
+        
+        function tousJustifie() {
+            etudiantsData.forEach(e => {
+                const radio = document.querySelector(`input[name="statut_${e.id}"][value="justifie"]`);
+                if (radio) { radio.checked = true; changerStatut(e.id, 'justifie'); }
+            });
+        }
+        
+        function tousAbsent() {
+            etudiantsData.forEach(e => {
+                const radio = document.querySelector(`input[name="statut_${e.id}"][value="absent"]`);
+                if (radio) { radio.checked = true; changerStatut(e.id, 'absent'); }
+            });
+        }
+        
+        function deconnexion() { localStorage.clear(); window.location.href = '/'; }
+        
+        verifierAuth();
+    </script>
+</body>
+</html>
